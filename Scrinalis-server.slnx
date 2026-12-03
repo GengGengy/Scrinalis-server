@@ -1,0 +1,27 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="Scrinalis.Api/Scrinalis.Api.csproj">
+      <BuildDependency Project="Scrinalis.Application/Scrinalis.Application.csproj" />
+      <BuildDependency Project="Scrinalis.Infrastructure/Scrinalis.Infrastructure.csproj" />
+    </Project>
+    <Project Path="Scrinalis.Application/Scrinalis.Application.csproj">
+      <BuildDependency Project="Scrinalis.Domain/Scrinalis.Domain.csproj" />
+    </Project>
+    <Project Path="Scrinalis.Domain/Scrinalis.Domain.csproj" />
+    <Project Path="Scrinalis.Infrastructure/Scrinalis.Infrastructure.csproj">
+      <BuildDependency Project="Scrinalis.Application/Scrinalis.Application.csproj" />
+      <BuildDependency Project="Scrinalis.Domain/Scrinalis.Domain.csproj" />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="Scrinalis.Tests/Scrinalis.Tests.csproj">
+      <BuildDependency Project="Scrinalis.Api/Scrinalis.Api.csproj" />
+      <BuildDependency Project="Scrinalis.Application/Scrinalis.Application.csproj" />
+      <BuildDependency Project="Scrinalis.Domain/Scrinalis.Domain.csproj" />
+      <BuildDependency Project="Scrinalis.Infrastructure/Scrinalis.Infrastructure.csproj" />
+    </Project>
+  </Folder>
+  <Folder Name="/解决方案项/">
+    <File Path="Directory.Build.props" />
+  </Folder>
+</Solution>
