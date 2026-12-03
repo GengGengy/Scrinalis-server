@@ -1,33 +1,127 @@
 
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Scrinalis.Api.Middleware;
+
 namespace Scrinalis.Api
 {
     public class Program
     {
         public static void Main(string[] args)
         {
+            // 创建 Web 应用程序的主机构建器，用于配置服务（DI）和中间件管道
             var builder = WebApplication.CreateBuilder(args);
 
-            // Add services to the container.
+            // ==========================================
+            // 1. 服务注册阶段 (Services)
+            // ==========================================
 
-            builder.Services.AddControllers();
-            // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+            // 注册控制器服务，并接管模型绑定/校验失败时的默认行为
+            builder.Services.AddControllers()
+                .ConfigureApiBehaviorOptions(options =>
+                {
+                    // 接管模型校验错误（400）。
+                    // 当 DTO 带有 [Required] 等特性且校验失败时，会调用我们自定义的工厂类，
+                    // 返回前端统一期待的 { code, message, fieldErrors } 结构。
+                    options.InvalidModelStateResponseFactory = ValidationResponseFactory.CreateResponse;
+                });
+
+            // 注册 OpenAPI (Swagger) 文档生成服务，用于提供 API 接口说明（.NET 9+ 内置）
             builder.Services.AddOpenApi();
 
+            // 获取连接字符串
+            var connectionString = builder.Configuration.GetConnectionString("PostgreSql");
+            var redisConnection = builder.Configuration.GetConnectionString("Redis");
+            var rabbitMqConnection = builder.Configuration.GetConnectionString("RabbitMQ");
+            var sysHealthPath = builder.Configuration["SystemHealthCheck:Path"] ?? "/";
+            var diskThreshold = builder.Configuration.GetValue<long>("SystemHealthCheck:Disk", 1024L * 1024 * 1024);
+            var memoryThreshold = builder.Configuration.GetValue<long>("SystemHealthCheck:Memory", 1024);
+
+            // 注册健康检查服务
+            builder.Services.AddHealthChecks()
+                // 1. PostgreSQL 数据库
+                .AddNpgSql(connectionString!, name: "postgresql", tags: new[] { "db", "ready" })
+
+/*                // 2. Redis 缓存
+                .AddRedis(redisConnection!, name: "redis", tags: new[] { "cache", "ready" })
+
+                // 3. RabbitMQ 消息队列 (如果连接失败，会在健康检查里标红)
+                .AddRabbitMQ(
+                    connectionString: rabbitMqConnection!,
+                    name: "rabbitmq",
+                    tags: new[] { "mq", "ready" })*/
+
+                // 4. 系统资源检查 (磁盘空间低于 1GB 则报 Unhealthy，内存低于 50MB 则报 Unhealthy)
+                .AddDiskStorageHealthCheck(setup =>
+                {
+                    setup.AddDrive(sysHealthPath, diskThreshold);
+                }, name: "disk", tags: new[] { "system" })
+                .AddProcessAllocatedMemoryHealthCheck(
+                    maximumMegabytesAllocated: (int)memoryThreshold,
+                    name: "memory",
+                    tags: new[] { "system" });
+
+            // 构建 WebApplication 实例，此时所有的服务配置已经锁定
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
+            // ==========================================
+            // 2. 中间件管道阶段 (Middleware Pipeline) - 顺序极其重要
+            // ==========================================
+
+            // 【全局异常拦截】
+            // 必须放在最前面！这样它才能包住后续所有的管道。
+            // 如果放在后面，前面的中间件（如路由、鉴权）抛出异常时，它就无法捕获。
+            app.UseMiddleware<ErrorModelMiddleware>();
+
+            // 仅在开发环境下启用 OpenAPI 文档映射
             if (app.Environment.IsDevelopment())
             {
+                // 映射 OpenAPI JSON 端点（默认为 /openapi/v1.json），供 Swagger UI 或 API 客户端解析
                 app.MapOpenApi();
             }
 
+            // 【HTTPS 重定向】
+            // 强制将所有 HTTP 请求 301/302 重定向到 HTTPS，确保数据传输安全。
             app.UseHttpsRedirection();
 
+            // 【授权中间件】
+            // 负责解析请求中的凭证（如 JWT Token），并校验用户是否有权限访问目标资源。
+            // 注意：它必须放在 UseRouting 或 MapControllers 之前。
             app.UseAuthorization();
 
-
+            // 【路由映射】
+            // 将 HTTP 请求路由到对应的 Controller 和 Action 方法上。
             app.MapControllers();
 
+            // 映射健康检查端点
+            app.MapHealthChecks("/health");
+
+            app.MapHealthChecks("/health/ready", new HealthCheckOptions
+            {
+                Predicate = check => check.Tags.Contains("ready") // 只执行带 ready 标签的检查
+            });
+
+            app.MapHealthChecks("/health/db", new HealthCheckOptions
+            {
+                Predicate = check => check.Tags.Contains("db") // 只执行带 ready 标签的检查
+            });
+
+            app.MapHealthChecks("/health/cache", new HealthCheckOptions
+            {
+                Predicate = check => check.Tags.Contains("cache") // 只执行带 ready 标签的检查
+            });
+
+            app.MapHealthChecks("/health/mq", new HealthCheckOptions
+            {
+                Predicate = check => check.Tags.Contains("mq") // 只执行带 ready 标签的检查
+            });
+
+            app.MapHealthChecks("/health/system", new HealthCheckOptions
+            {
+                Predicate = check => check.Tags.Contains("system") // 只执行带 ready 标签的检查
+            });
+
+            // 启动 Web 服务器（Kestrel），开始监听端口并处理请求
             app.Run();
         }
     }
