@@ -4,7 +4,7 @@ using System.Net;
 
 namespace Scrinalis.Api.Middleware
 {
-    public sealed class ErrorModelMiddleware(RequestDelegate next, ILogger<ErrorModelMiddleware> log)
+    public sealed class GlobalRequestMiddleware(RequestDelegate next, ILogger<GlobalRequestMiddleware> log)
     {
         public async Task InvokeAsync(HttpContext httpContext)
         {

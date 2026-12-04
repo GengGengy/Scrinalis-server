@@ -2,6 +2,8 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Scrinalis.Api.Middleware;
+using Scrinalis.Domain.Common;
+using Scrinalis.Domain.Security;
 
 namespace Scrinalis.Api
 {
@@ -28,6 +30,9 @@ namespace Scrinalis.Api
 
             // 注册 OpenAPI (Swagger) 文档生成服务，用于提供 API 接口说明（.NET 9+ 内置）
             builder.Services.AddOpenApi();
+
+            //上下文配置注册
+            Context.Instance.LoadSnapshot(builder.Configuration);
 
             // 获取连接字符串
             var connectionString = builder.Configuration.GetConnectionString("PostgreSql");
@@ -71,7 +76,7 @@ namespace Scrinalis.Api
             // 【全局异常拦截】
             // 必须放在最前面！这样它才能包住后续所有的管道。
             // 如果放在后面，前面的中间件（如路由、鉴权）抛出异常时，它就无法捕获。
-            app.UseMiddleware<ErrorModelMiddleware>();
+            app.UseMiddleware<GlobalRequestMiddleware>();
 
             // 仅在开发环境下启用 OpenAPI 文档映射
             if (app.Environment.IsDevelopment())

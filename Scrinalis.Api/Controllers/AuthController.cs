@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Scrinalis.Domain.Constants;
 using Scrinalis.Domain.Exceptions;
+using System.ComponentModel.DataAnnotations;
 
 namespace Scrinalis.Api.Controllers
 {
@@ -17,9 +18,8 @@ namespace Scrinalis.Api.Controllers
         }
 
         [HttpPost("login")]
-        public async Task<object> Login([FromBody] object obj)
+        public async Task Login()
         {
-            throw new ScrinalisException(ErrorCodes.AccountDisabled, "账号被禁用");
         }
 
     }
