@@ -13,4 +13,9 @@
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Scrinalis.Application\Scrinalis.Application.csproj" />
+    <ProjectReference Include="..\Scrinalis.Domain\Scrinalis.Domain.csproj" />
+  </ItemGroup>
+
 </Project>

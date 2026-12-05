@@ -14,9 +14,7 @@ namespace Scrinalis.Api
             // 创建 Web 应用程序的主机构建器，用于配置服务（DI）和中间件管道
             var builder = WebApplication.CreateBuilder(args);
 
-            // ==========================================
-            // 1. 服务注册阶段 (Services)
-            // ==========================================
+//========================================== 1. 服务注册阶段 (Services)==========================================
 
             // 注册控制器服务，并接管模型绑定/校验失败时的默认行为
             builder.Services.AddControllers()
@@ -31,47 +29,26 @@ namespace Scrinalis.Api
             // 注册 OpenAPI (Swagger) 文档生成服务，用于提供 API 接口说明（.NET 9+ 内置）
             builder.Services.AddOpenApi();
 
-            //上下文配置注册
-            Context.Instance.LoadSnapshot(builder.Configuration);
-
-            // 获取连接字符串
-            var connectionString = builder.Configuration.GetConnectionString("PostgreSql");
-            var redisConnection = builder.Configuration.GetConnectionString("Redis");
-            var rabbitMqConnection = builder.Configuration.GetConnectionString("RabbitMQ");
-            var sysHealthPath = builder.Configuration["SystemHealthCheck:Path"] ?? "/";
-            var diskThreshold = builder.Configuration.GetValue<long>("SystemHealthCheck:Disk", 1024L * 1024 * 1024);
-            var memoryThreshold = builder.Configuration.GetValue<long>("SystemHealthCheck:Memory", 1024);
-
             // 注册健康检查服务
             builder.Services.AddHealthChecks()
                 // 1. PostgreSQL 数据库
-                .AddNpgSql(connectionString!, name: "postgresql", tags: new[] { "db", "ready" })
-
-/*                // 2. Redis 缓存
-                .AddRedis(redisConnection!, name: "redis", tags: new[] { "cache", "ready" })
-
-                // 3. RabbitMQ 消息队列 (如果连接失败，会在健康检查里标红)
-                .AddRabbitMQ(
-                    connectionString: rabbitMqConnection!,
-                    name: "rabbitmq",
-                    tags: new[] { "mq", "ready" })*/
-
-                // 4. 系统资源检查 (磁盘空间低于 1GB 则报 Unhealthy，内存低于 50MB 则报 Unhealthy)
+                .AddNpgSql(builder.Configuration.GetConnectionString("PostgreSql")!, name: "postgresql", tags: new[] { "db", "ready" })
+                // 2. Redis 缓存
+                .AddRedis(builder.Configuration.GetConnectionString("Redis")!, name: "redis", tags: new[] { "cache", "ready" })
+                // 3. 系统资源检查
                 .AddDiskStorageHealthCheck(setup =>
                 {
-                    setup.AddDrive(sysHealthPath, diskThreshold);
-                }, name: "disk", tags: new[] { "system" })
+                    setup.AddDrive(builder.Configuration["SystemHealthCheck:Path"] ?? "/", builder.Configuration.GetValue<long>("SystemHealthCheck:Disk", 1024));
+                }, name: "disk", tags: new[] { "system", "ready" })
                 .AddProcessAllocatedMemoryHealthCheck(
-                    maximumMegabytesAllocated: (int)memoryThreshold,
+                    maximumMegabytesAllocated: (int)builder.Configuration.GetValue<long>("SystemHealthCheck:Memory", 512),
                     name: "memory",
-                    tags: new[] { "system" });
+                    tags: new[] { "system", "ready" });
 
             // 构建 WebApplication 实例，此时所有的服务配置已经锁定
             var app = builder.Build();
 
-            // ==========================================
-            // 2. 中间件管道阶段 (Middleware Pipeline) - 顺序极其重要
-            // ==========================================
+// ==========================================2. 中间件管道阶段 (Middleware Pipeline) - 顺序极其重要==========================================
 
             // 【全局异常拦截】
             // 必须放在最前面！这样它才能包住后续所有的管道。
@@ -108,22 +85,17 @@ namespace Scrinalis.Api
 
             app.MapHealthChecks("/health/db", new HealthCheckOptions
             {
-                Predicate = check => check.Tags.Contains("db") // 只执行带 ready 标签的检查
+                Predicate = check => check.Tags.Contains("db") // 只执行带 db 标签的检查
             });
 
             app.MapHealthChecks("/health/cache", new HealthCheckOptions
             {
-                Predicate = check => check.Tags.Contains("cache") // 只执行带 ready 标签的检查
-            });
-
-            app.MapHealthChecks("/health/mq", new HealthCheckOptions
-            {
-                Predicate = check => check.Tags.Contains("mq") // 只执行带 ready 标签的检查
+                Predicate = check => check.Tags.Contains("cache") // 只执行带 cache 标签的检查
             });
 
             app.MapHealthChecks("/health/system", new HealthCheckOptions
             {
-                Predicate = check => check.Tags.Contains("system") // 只执行带 ready 标签的检查
+                Predicate = check => check.Tags.Contains("system") // 只执行带 system 标签的检查
             });
 
             // 启动 Web 服务器（Kestrel），开始监听端口并处理请求

@@ -6,15 +6,17 @@
 
   <ItemGroup>
     <PackageReference Include="AspNetCore.HealthChecks.NpgSql" Version="9.0.0" />
-    <PackageReference Include="AspNetCore.HealthChecks.Rabbitmq" Version="9.0.0" />
     <PackageReference Include="AspNetCore.HealthChecks.Redis" Version="9.0.0" />
     <PackageReference Include="AspNetCore.HealthChecks.System" Version="9.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.11" />
+	<RuntimeHostConfigurationOption Include="hostBuilder:reloadConfigOnChange" Value="false" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Scrinalis.Application\Scrinalis.Application.csproj" />
     <ProjectReference Include="..\Scrinalis.Domain\Scrinalis.Domain.csproj" />
+    <ProjectReference Include="..\Scrinalis.Infrastructure\Scrinalis.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
