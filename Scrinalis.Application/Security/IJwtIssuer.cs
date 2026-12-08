@@ -8,7 +8,6 @@ namespace Scrinalis.Application.Security
 {
     public interface IJwtIssuer
     {
-        string Issue(UserClaims claims);
-        ClaimsPrincipal Validate(string token);
+        AccessTokenModel Issue(UserClaims claims);
     }
 }

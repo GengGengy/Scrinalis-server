@@ -1,22 +1,31 @@
-﻿using Scrinalis.Application.Security;
+﻿using Microsoft.Extensions.Configuration;
+using Scrinalis.Application.Security;
 using Scrinalis.Domain.Security;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Security.Claims;
 using System.Text;
 
 namespace Scrinalis.Infrastructure.Security
 {
-    public class JwtIssuer : IJwtIssuer
+    public sealed class JwtIssuer : IJwtIssuer
     {
-        public string Issue(UserClaims claims)
-        {
-            throw new NotImplementedException();
-        }
+        private readonly IConfiguration _configuration;
 
-        public ClaimsPrincipal Validate(string token)
+        public JwtIssuer(IConfiguration configuration) => _configuration = configuration;
+
+        public AccessTokenModel Issue(UserClaims claims)
         {
-            throw new NotImplementedException();
+            var tokenExpirationMinutes = int.Parse(_configuration["JwtSettings:ExpireMinutes"]!);
+            var refreshTokenExpirationHours = int.Parse(_configuration["JwtSettings:RefreshExpireHour"]!);
+            var secretKey = _configuration["JwtSettings:SecretKey"]!;
+
+            var claims = new[]
+            {
+                new Claim(ClaimTypes.Name, username),
+                new Claim(ClaimTypes.Role, role)
+            };
         }
     }
 }

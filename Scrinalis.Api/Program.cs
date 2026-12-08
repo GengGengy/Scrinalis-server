@@ -1,9 +1,13 @@
 
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.IdentityModel.Tokens;
 using Scrinalis.Api.Middleware;
 using Scrinalis.Domain.Common;
 using Scrinalis.Domain.Security;
+using System.Text;
 
 namespace Scrinalis.Api
 {
@@ -28,6 +32,22 @@ namespace Scrinalis.Api
 
             // 注册 OpenAPI (Swagger) 文档生成服务，用于提供 API 接口说明（.NET 9+ 内置）
             builder.Services.AddOpenApi();
+
+            // 注册 JWT 鉴权服务，配置 Token 验证参数
+            builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+                .AddJwtBearer(o =>
+                {
+                    o.TokenValidationParameters = new TokenValidationParameters
+                    {
+                        ValidateIssuer = true,
+                        ValidIssuer = builder.Configuration["JwtSettings:Issuer"],
+                        ValidateAudience = true,
+                        ValidAudience = builder.Configuration["JwtSettings:Audience"],
+                        ValidateLifetime = true,
+                        ValidateIssuerSigningKey = true,
+                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["JwtSettings:SecretKey"]!))
+                    };
+                });
 
             // 注册健康检查服务
             builder.Services.AddHealthChecks()
@@ -74,6 +94,9 @@ namespace Scrinalis.Api
             // 【路由映射】
             // 将 HTTP 请求路由到对应的 Controller 和 Action 方法上。
             app.MapControllers();
+
+            app.UseAuthentication();
+            app.UseAuthorization();
 
             // 映射健康检查端点
             app.MapHealthChecks("/health");

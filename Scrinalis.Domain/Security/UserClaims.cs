@@ -1,10 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 
 namespace Scrinalis.Domain.Security
 {
-    public class UserClaims
+    public sealed class UserClaims
     {
         /// <summary>
         /// JWT唯一ID
@@ -30,6 +32,44 @@ namespace Scrinalis.Domain.Security
         /// 生成时间戳
         /// </summary>
         public string Timestamp { get; set; }
-        
+
+        /// <summary>
+        /// 组织信息
+        /// </summary>
+        public List<OrganizationClaims> Organizations { get; set; }
+    }
+
+    public sealed class OrganizationClaims
+    {
+        /// <summary>
+        /// 组织ID
+        /// </summary>
+        public Guid OrganizationId { get; set; }
+
+        /// <summary>
+        /// 组织角色
+        /// </summary>
+        public string Role { get; set; }
+
+
+        public static List<Claim> ToClaims(this UserClaims userClaims)
+        {
+            var claims = new List<Claim>
+            {
+                new Claim("jwt_id", userClaims.JWTId.ToString()),
+                new Claim("sub", userClaims.UserId.ToString()),
+                new Claim("email", userClaims.Email),
+                new Claim("sys_admin", userClaims.SystemAdmin.ToString()),
+                new Claim("ts", userClaims.Timestamp)
+            };
+
+            if (userClaims.Organizations != null)
+            {
+                var orgJson = JsonSerializer.Serialize(userClaims.Organizations);
+                claims.Add(new Claim("orgs", orgJson));
+            }
+
+            return claims;
+        }
     }
 }
