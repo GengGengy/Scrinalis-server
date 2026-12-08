@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 namespace Scrinalis.Domain.Security
 {
     [DataContract]
-    public sealed class AccessTokenModel
+    public sealed class TokenModel
     {
         [DataMember]
         [JsonPropertyName("access_token")]

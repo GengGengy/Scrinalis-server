@@ -29,41 +29,23 @@ namespace Scrinalis.Domain.Security
         public bool SystemAdmin { get; set; }
 
         /// <summary>
-        /// 生成时间戳
+        /// 生成时间
         /// </summary>
-        public string Timestamp { get; set; }
+        public DateTimeOffset Timestamp { get; set; }
 
         /// <summary>
         /// 组织信息
         /// </summary>
-        public List<OrganizationClaims> Organizations { get; set; }
-
-
-
-        public static List<Claim> ToClaims(this UserClaims userClaims)
-        {
-            var claims = new List<Claim>
-            {
-                new Claim("jwt_id", userClaims.JWTId.ToString()),
-                new Claim("sub", userClaims.UserId.ToString()),
-                new Claim("email", userClaims.Email),
-                new Claim("sys_admin", userClaims.SystemAdmin.ToString()),
-                new Claim("ts", userClaims.Timestamp)
-            };
-
-            if (userClaims.Organizations != null)
-            {
-                var orgJson = JsonSerializer.Serialize(userClaims.Organizations);
-                claims.Add(new Claim("orgs", orgJson));
-            }
-
-            return claims;
-        }
-
+        public List<OrganizationClaim> Organizations { get; set; }
     }
 
-    public sealed class OrganizationClaims
+    public sealed class OrganizationClaim
     {
+        /// <summary>
+        /// 当前组织
+        /// </summary>
+        public bool IsCurrent { get; set; }
+
         /// <summary>
         /// 组织ID
         /// </summary>

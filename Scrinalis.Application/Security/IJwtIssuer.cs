@@ -8,6 +8,8 @@ namespace Scrinalis.Application.Security
 {
     public interface IJwtIssuer
     {
-        AccessTokenModel Issue(UserClaims claims);
+        string GetAccessToken(UserClaims userClaims);
+
+        string GetRefreshToken(Guid jwtId);
     }
 }

@@ -4,9 +4,11 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
+using Scrinalis.Api.Common;
 using Scrinalis.Api.Middleware;
-using Scrinalis.Domain.Common;
+using Scrinalis.Application.Security;
 using Scrinalis.Domain.Security;
+using Scrinalis.Infrastructure.Security;
 using System.Text;
 
 namespace Scrinalis.Api
@@ -37,6 +39,7 @@ namespace Scrinalis.Api
             builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(o =>
                 {
+                    o.MapInboundClaims = false;
                     o.TokenValidationParameters = new TokenValidationParameters
                     {
                         ValidateIssuer = true,
@@ -45,7 +48,7 @@ namespace Scrinalis.Api
                         ValidAudience = builder.Configuration["JwtSettings:Audience"],
                         ValidateLifetime = true,
                         ValidateIssuerSigningKey = true,
-                        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["JwtSettings:SecretKey"]!))
+                        IssuerSigningKey = new SymmetricSecurityKey(Convert.FromBase64String(builder.Configuration["JwtSettings:SecretKey"]!))
                     };
                 });
 
@@ -64,6 +67,11 @@ namespace Scrinalis.Api
                     maximumMegabytesAllocated: (int)builder.Configuration.GetValue<long>("SystemHealthCheck:Memory", 512),
                     name: "memory",
                     tags: new[] { "system", "ready" });
+
+            builder.Services.AddHttpContextAccessor();
+            builder.Services.AddScoped<IUserContext, HttpUserContext>();
+            builder.Services.AddSingleton<IJwtIssuer, JwtIssuer>();
+            builder.Services.AddSingleton<IAuthenticator, Authenticator>();
 
             // 构建 WebApplication 实例，此时所有的服务配置已经锁定
             var app = builder.Build();
@@ -89,14 +97,12 @@ namespace Scrinalis.Api
             // 【授权中间件】
             // 负责解析请求中的凭证（如 JWT Token），并校验用户是否有权限访问目标资源。
             // 注意：它必须放在 UseRouting 或 MapControllers 之前。
+            app.UseAuthentication();
             app.UseAuthorization();
 
             // 【路由映射】
             // 将 HTTP 请求路由到对应的 Controller 和 Action 方法上。
             app.MapControllers();
-
-            app.UseAuthentication();
-            app.UseAuthorization();
 
             // 映射健康检查端点
             app.MapHealthChecks("/health");
