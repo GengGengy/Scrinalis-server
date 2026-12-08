@@ -37,19 +37,7 @@ namespace Scrinalis.Domain.Security
         /// 组织信息
         /// </summary>
         public List<OrganizationClaims> Organizations { get; set; }
-    }
 
-    public sealed class OrganizationClaims
-    {
-        /// <summary>
-        /// 组织ID
-        /// </summary>
-        public Guid OrganizationId { get; set; }
-
-        /// <summary>
-        /// 组织角色
-        /// </summary>
-        public string Role { get; set; }
 
 
         public static List<Claim> ToClaims(this UserClaims userClaims)
@@ -71,5 +59,20 @@ namespace Scrinalis.Domain.Security
 
             return claims;
         }
+
+    }
+
+    public sealed class OrganizationClaims
+    {
+        /// <summary>
+        /// 组织ID
+        /// </summary>
+        public Guid OrganizationId { get; set; }
+
+        /// <summary>
+        /// 组织角色
+        /// </summary>
+        public string Role { get; set; }
+
     }
 }
