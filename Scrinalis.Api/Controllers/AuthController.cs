@@ -28,7 +28,7 @@ namespace Scrinalis.Api.Controllers
             => await _authenticator.SendRegisterEmailAsync(email);
 
         [HttpPost("register")]
-        public async Task Register()
+        public async Task Register([FromBody] RegisterModel registerModel)
         {
 
         }

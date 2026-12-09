@@ -10,5 +10,7 @@ namespace Scrinalis.Application.Security
         TokenModel Issue(IssueModel loginModel);
 
         Task SendRegisterEmailAsync(string email);
+
+        Task Register();
     }
 }
