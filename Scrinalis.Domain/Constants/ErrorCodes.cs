@@ -87,6 +87,8 @@ namespace Scrinalis.Domain.Constants
         public static readonly ErrorDescriptor InvitationExpired = new ErrorDescriptor("INVITATION_EXPIRED", HttpStatusCode.BadRequest);
         /// <summary>导出任务失败</summary>
         public static readonly ErrorDescriptor ExportTaskFailed = new ErrorDescriptor("EXPORT_TASK_FAILED", HttpStatusCode.InternalServerError);
+        /// <summary>发送邮件发生异常</summary>
+        public static readonly ErrorDescriptor SendMailFailed = new ErrorDescriptor("SEND_MAIL_FAILED", HttpStatusCode.InternalServerError);
 
         // ==========================================
         // 管理员权限 (System Admin)

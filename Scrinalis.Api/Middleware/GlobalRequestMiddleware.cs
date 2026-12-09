@@ -8,24 +8,25 @@ namespace Scrinalis.Api.Middleware
     {
         public async Task InvokeAsync(HttpContext httpContext)
         {
+            var traceId = Activity.Current?.Id ?? httpContext.TraceIdentifier;
             try
             {
                 await next(httpContext);
             }
-            catch (ScrinalisException ex) // 业务异常
+            catch (ScrinalisException e) // 业务异常
             {
-                httpContext.Response.StatusCode = ex.HttpStatus;
+                log.LogError(e, $"{e.Message} [{traceId}] From {httpContext.Request.Path}");
+                httpContext.Response.StatusCode = e.HttpStatus;
                 await httpContext.Response.WriteAsJsonAsync(new
                 {
-                    code = ex.Code,
-                    message = ex.Message,
-                    details = ex.Details
+                    code = e.Code,
+                    message = e.Message,
+                    details = e.Details
                 });
             }
-            catch (Exception ex) // 系统异常
+            catch (Exception e) // 系统异常
             {
-                var traceId = Activity.Current?.Id ?? httpContext.TraceIdentifier;
-                log.LogError(ex, $"UNKNOW_EXCEPTION [{traceId}] From {httpContext.Request.Path}");
+                log.LogError(e, $"UNKNOW_EXCEPTION [{traceId}] From {httpContext.Request.Path}");
                 httpContext.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
                 await httpContext.Response.WriteAsJsonAsync(new
                 {

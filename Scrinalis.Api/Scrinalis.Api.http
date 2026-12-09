@@ -1,6 +1,6 @@
 @Scrinalis.Api_HostAddress = http://localhost:5141
 
-GET {{Scrinalis.Api_HostAddress}}/weatherforecast/
+GET {{Scrinalis.Api_HostAddress}}/api/auth/test
 Accept: application/json
 
 ###

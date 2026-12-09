@@ -8,5 +8,7 @@ namespace Scrinalis.Application.Security
     public interface IAuthenticator
     {
         TokenModel Issue(IssueModel loginModel);
+
+        Task SendRegisterEmailAsync(string email);
     }
 }

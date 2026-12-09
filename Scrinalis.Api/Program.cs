@@ -7,8 +7,11 @@ using Microsoft.IdentityModel.Tokens;
 using Scrinalis.Api.Common;
 using Scrinalis.Api.Middleware;
 using Scrinalis.Application.Security;
+using Scrinalis.Domain.Helper;
 using Scrinalis.Domain.Security;
 using Scrinalis.Infrastructure.Security;
+using StackExchange.Redis;
+using System.Net.Mail;
 using System.Text;
 
 namespace Scrinalis.Api
@@ -72,6 +75,14 @@ namespace Scrinalis.Api
             builder.Services.AddScoped<IUserContext, HttpUserContext>();
             builder.Services.AddSingleton<IJwtIssuer, JwtIssuer>();
             builder.Services.AddSingleton<IAuthenticator, Authenticator>();
+            builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
+            {
+                var config = ConfigurationOptions.Parse(builder.Configuration.GetConnectionString("Redis")!);
+                return ConnectionMultiplexer.Connect(config);
+            });
+
+            //静态类传入配置
+            MailHelper.InitConfig(builder.Configuration);
 
             // 构建 WebApplication 实例，此时所有的服务配置已经锁定
             var app = builder.Build();

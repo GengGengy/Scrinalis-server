@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Scrinalis.Application.Security;
 using Scrinalis.Domain.Constants;
 using Scrinalis.Domain.Exceptions;
+using Scrinalis.Domain.Helper;
 using Scrinalis.Domain.Security;
 using System.ComponentModel.DataAnnotations;
 
@@ -22,17 +23,20 @@ namespace Scrinalis.Api.Controllers
             _authenticator = authenticator;
         }
 
+        [HttpPost("register_email")]
+        public async Task SendRegisterEmail(string email)
+            => await _authenticator.SendRegisterEmailAsync(email);
+
+        [HttpPost("register")]
+        public async Task Register()
+        {
+
+        }
+
         [HttpPost("issue")]
         public TokenModel Issue([FromBody] IssueModel loginModel)
             => _authenticator.Issue(loginModel);
 
-        [Authorize]
-        [HttpGet("test")]
-        public UserClaims Test([FromServices] IUserContext userContext)
-        {
-            Console.WriteLine($"IsAuthenticated = {User.Identity?.IsAuthenticated}");
-            Console.WriteLine($"Claims = {string.Join(", ", User.Claims.Select(c => $"{c.Type}={c.Value}"))}");
-            return userContext.Current;
-        }
+        
     }
 }
