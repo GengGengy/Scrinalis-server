@@ -35,6 +35,26 @@ namespace Scrinalis.Api
                     options.InvalidModelStateResponseFactory = ValidationResponseFactory.CreateResponse;
                 });
 
+            //跨域配置
+            var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
+            builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
+            {
+                if (allowedOrigins?.Contains("*") == true)
+                {
+                    p.SetIsOriginAllowed(_ => true)
+                     .AllowAnyHeader()
+                     .AllowAnyMethod()
+                     .AllowCredentials();
+                }
+                else
+                {
+                    p.WithOrigins(allowedOrigins ?? Array.Empty<string>())
+                     .AllowAnyHeader()
+                     .AllowAnyMethod()
+                     .AllowCredentials();
+                }
+            }));
+
             // 注册 OpenAPI (Swagger) 文档生成服务，用于提供 API 接口说明（.NET 9+ 内置）
             builder.Services.AddOpenApi();
 
@@ -75,10 +95,21 @@ namespace Scrinalis.Api
             builder.Services.AddScoped<IUserContext, HttpUserContext>();
             builder.Services.AddSingleton<IJwtIssuer, JwtIssuer>();
             builder.Services.AddSingleton<IAuthenticator, Authenticator>();
-            builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
+            builder.Services.AddStackExchangeRedisCache(options =>
             {
-                var config = ConfigurationOptions.Parse(builder.Configuration.GetConnectionString("Redis")!);
-                return ConnectionMultiplexer.Connect(config);
+                options.Configuration = builder.Configuration.GetConnectionString("Redis");
+            });
+
+            // 注册hybridcache
+            builder.Services.AddHybridCache(o =>
+            {
+                o.MaximumKeyLength = 1024;
+                o.MaximumPayloadBytes = 1024 * 1024; // 1MB
+                o.DefaultEntryOptions = new()
+                {
+                    Expiration = TimeSpan.FromSeconds(30),
+                    LocalCacheExpiration = TimeSpan.FromSeconds(10),
+                };
             });
 
             //静态类传入配置
@@ -137,6 +168,9 @@ namespace Scrinalis.Api
             {
                 Predicate = check => check.Tags.Contains("system") // 只执行带 system 标签的检查
             });
+
+            //启用跨域配置
+            app.UseCors();
 
             // 启动 Web 服务器（Kestrel），开始监听端口并处理请求
             app.Run();

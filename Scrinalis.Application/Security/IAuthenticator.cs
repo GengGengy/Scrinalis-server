@@ -11,6 +11,5 @@ namespace Scrinalis.Application.Security
 
         Task SendRegisterEmailAsync(string email);
 
-        Task Register();
     }
 }
